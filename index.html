@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ケーブル収納ゲーム</title>
+
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8398161859137802"
+    crossorigin="anonymous"></script>
+
+  <style>
+    body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(135deg,#e0f2fe,#f8fafc);color:#333;text-align:center}
+    header{padding:25px 10px;background:#0284c7;color:white}
+    h1{margin:0;font-size:30px}
+    .note{font-size:14px;margin-top:10px}
+    .ad-area{max-width:900px;margin:20px auto;padding:10px;background:white;border-radius:12px}
+    .container{max-width:850px;margin:25px auto;padding:25px;background:white;border-radius:20px;box-shadow:0 0 25px rgba(0,0,0,.15)}
+    .icon{font-size:70px;margin:15px 0}
+    .story{font-size:20px;line-height:1.7;background:#f0f9ff;border-radius:16px;padding:18px;margin:15px 0}
+    .question{font-size:22px;font-weight:bold;line-height:1.7;margin:25px 0}
+    .choices button{display:block;width:100%;margin:12px 0;padding:15px;font-size:17px;border:none;border-radius:12px;cursor:pointer;background:#bae6fd;color:#333;transition:.2s}
+    .choices button:hover{background:#7dd3fc;transform:scale(1.02)}
+    .choices button.correct{background:#86efac}
+    .choices button.wrong{background:#fecaca}
+    .choices button:disabled{cursor:not-allowed;opacity:.85}
+    .explanation{margin-top:15px;font-size:15px;color:#555;min-height:45px;line-height:1.7}
+    .progress{margin-top:15px;color:#777}
+    .result{display:none;line-height:1.8}
+    .result-title{font-size:30px;color:#0284c7;margin-bottom:15px;font-weight:bold}
+    .score-box{margin-top:20px;font-size:18px;color:#0369a1;font-weight:bold}
+    .restart{margin-top:25px;padding:14px 30px;font-size:17px;border:none;border-radius:999px;background:#0284c7;color:white;cursor:pointer}
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>ケーブル収納ゲーム</h1>
+  <div class="note">散らかったケーブルを正しく整理しよう！</div>
+</header>
+
+<div class="ad-area">
+  <!-- チェス -->
+  <ins class="adsbygoogle"
+    style="display:block"
+    data-ad-client="ca-pub-8398161859137802"
+    data-ad-slot="5599163841"
+    data-ad-format="auto"
+    data-full-width-responsive="true"></ins>
+  <script>
+    (adsbygoogle = window.adsbygoogle || []).push({});
+  </script>
+</div>
+
+<div class="container">
+  <div id="quiz">
+    <div class="icon">🔌</div>
+    <div class="story" id="story"></div>
+    <div class="question" id="question"></div>
+    <div class="choices" id="choices"></div>
+    <div class="explanation" id="explanation"></div>
+    <div class="progress" id="progress"></div>
+  </div>
+
+  <div class="result" id="result">
+    <div class="result-title" id="resultTitle"></div>
+    <div id="resultText"></div>
+    <div class="score-box" id="scoreBox"></div>
+    <button class="restart" onclick="restartQuiz()">もう一度遊ぶ</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    story:"机の上にスマホ充電ケーブル、イヤホン、HDMIケーブルが絡まっています。",
+    q:"まず最初にする整理として正しいのは？",
+    choices:["全部まとめて引っ張る","種類ごとに分ける","長いケーブルだけ捨てる","上から本を置く"],
+    answer:1,
+    exp:"まずは種類ごとに分けると、絡まりをほどきやすくなります。"
+  },
+  {
+    story:"USB-Cケーブルが3本あります。どれも似ていますが、長さが違います。",
+    q:"収納時に分かりやすくする方法は？",
+    choices:["全部同じ箱にぐちゃっと入れる","長さ別にまとめる","一番短いものを捨てる","結ばず床に置く"],
+    answer:1,
+    exp:"長さ別にまとめると、使いたい時にすぐ選べます。"
+  },
+  {
+    story:"使っていない古いケーブルが大量に出てきました。",
+    q:"一番良い対応は？",
+    choices:["必要・不要を確認して仕分ける","全部残す","全部捨てる","テレビの裏に押し込む"],
+    answer:0,
+    exp:"対応機器があるか確認して、必要なものだけ残すのが安全です。"
+  },
+  {
+    story:"毎日使うスマホ充電ケーブルがあります。",
+    q:"収納場所として向いているのは？",
+    choices:["奥の箱の一番下","すぐ取れる場所","押し入れの奥","工具箱の下"],
+    answer:1,
+    exp:"毎日使うものは、取り出しやすい場所に置くのが正解です。"
+  },
+  {
+    story:"たまにしか使わないHDMIケーブルがあります。",
+    q:"収納方法として良いのは？",
+    choices:["ラベル付きで保管する","机の上に出しっぱなし","床に放置する","毎日使うケーブルと絡ませる"],
+    answer:0,
+    exp:"使用頻度が低いものは、ラベル付きでまとめて保管すると便利です。"
+  },
+  {
+    story:"ケーブルを強く折り曲げて収納しようとしています。",
+    q:"これはどう？",
+    choices:["断線の原因になる","一番正しい","早く充電できる","長持ちする"],
+    answer:0,
+    exp:"強く折ると内部が傷み、断線する原因になります。"
+  },
+  {
+    story:"ケーブルを丸めて収納したいです。",
+    q:"おすすめの方法は？",
+    choices:["きつく縛る","ゆるく輪にする","何回も折る","結び目を作る"],
+    answer:1,
+    exp:"ゆるく輪にすると、ケーブルに負担をかけにくいです。"
+  },
+  {
+    story:"似たケーブルが多く、どれが何用かわかりません。",
+    q:"解決策として良いのは？",
+    choices:["ラベルを貼る","全部黒い箱に入れる","覚えるまで放置","絡ませておく"],
+    answer:0,
+    exp:"ラベルを貼ると、用途が一目で分かります。"
+  },
+  {
+    story:"充電ケーブルと電源コードが床に散らばっています。",
+    q:"危ない理由は？",
+    choices:["つまずく可能性がある","部屋が明るくなる","充電が速くなる","音が良くなる"],
+    answer:0,
+    exp:"床にケーブルがあると、つまずきや転倒の原因になります。"
+  },
+  {
+    story:"電源タップ周りにコードが密集しています。",
+    q:"注意すべきことは？",
+    choices:["ホコリと発熱","色の統一だけ","コードの長さだけ","見た目だけ"],
+    answer:0,
+    exp:"ホコリや発熱は火災リスクになるため、定期的に掃除しましょう。"
+  },
+  {
+    story:"長すぎるケーブルが机の下で余っています。",
+    q:"良い整理方法は？",
+    choices:["余った部分をゆるくまとめる","きつく結ぶ","足元に広げる","椅子に巻きつける"],
+    answer:0,
+    exp:"余った部分はゆるくまとめると安全で見た目も良くなります。"
+  },
+  {
+    story:"イヤホンケーブルがすぐ絡まります。",
+    q:"予防に向いているのは？",
+    choices:["専用ケースに入れる","ポケットにそのまま入れる","強く結ぶ","机に放置する"],
+    answer:0,
+    exp:"専用ケースや小袋に入れると絡まりを防げます。"
+  },
+  {
+    story:"家族のケーブルと自分のケーブルが混ざります。",
+    q:"分かりやすくするには？",
+    choices:["色つきタグを付ける","全部同じ場所に入れる","名前を覚えない","混ぜたまま使う"],
+    answer:0,
+    exp:"色つきタグや名前ラベルを使うと、持ち主が分かりやすくなります。"
+  },
+  {
+    story:"モバイルバッテリー用の短いケーブルがあります。",
+    q:"どこに入れると便利？",
+    choices:["外出用ポーチ","テレビ裏","本棚の奥","キッチン棚"],
+    answer:0,
+    exp:"外出用ポーチに入れておくと、出かける時に忘れにくいです。"
+  },
+  {
+    story:"PC周りのケーブルが見た目にごちゃごちゃしています。",
+    q:"見た目を整える道具は？",
+    choices:["ケーブルクリップ","水筒","消しゴム","紙皿"],
+    answer:0,
+    exp:"ケーブルクリップを使うと、机周りをすっきりまとめられます。"
+  },
+  {
+    story:"テレビ裏にHDMI、電源、アンテナ線が集まっています。",
+    q:"整理のコツは？",
+    choices:["用途別に束ねてラベルを付ける","全部抜く","見えないから放置","無理に引っ張る"],
+    answer:0,
+    exp:"用途別にまとめてラベルを付けると、交換や掃除がしやすいです。"
+  },
+  {
+    story:"壊れかけのケーブルを使い続けています。",
+    q:"どうするべき？",
+    choices:["使用をやめて交換する","テープで雑に巻いて使う","濡れた場所で使う","強く曲げて確認する"],
+    answer:0,
+    exp:"被覆が破れたケーブルは危険なので、使用をやめて交換しましょう。"
+  },
+  {
+    story:"ケーブル収納箱の中がいっぱいです。",
+    q:"最初にするべきことは？",
+    choices:["不要なケーブルを見直す","さらに押し込む","箱を振る","全部床に出して放置"],
+    answer:0,
+    exp:"まず不要なケーブルを減らすと、収納が楽になります。"
+  },
+  {
+    story:"同じ種類のケーブルを複数持っています。",
+    q:"残す基準として良いのは？",
+    choices:["よく使う本数＋予備少し","全部無限に残す","一番汚いものだけ残す","長さを見ずに捨てる"],
+    answer:0,
+    exp:"よく使う本数と予備を少し残すと、増えすぎを防げます。"
+  },
+  {
+    story:"充電器とケーブルを別々に収納すると探しにくいです。",
+    q:"良い方法は？",
+    choices:["セットでまとめる","別々の部屋に置く","ケーブルだけ隠す","充電器だけ捨てる"],
+    answer:0,
+    exp:"一緒に使うものはセットで収納すると便利です。"
+  },
+  {
+    story:"ケーブルを輪ゴムでまとめています。",
+    q:"注意点は？",
+    choices:["劣化してベタつくことがある","必ず充電が速くなる","断線しなくなる","水に強くなる"],
+    answer:0,
+    exp:"輪ゴムは劣化してベタつくことがあるため、ケーブルバンドの方が便利です。"
+  },
+  {
+    story:"ケーブルを収納する時、毎回ほどくのが面倒です。",
+    q:"向いている道具は？",
+    choices:["面ファスナーのケーブルバンド","接着剤","ガムテープで固定","針金で強く締める"],
+    answer:0,
+    exp:"面ファスナー式なら、何度も簡単に付け外しできます。"
+  },
+  {
+    story:"机の上で充電ケーブルの先端が落ちてしまいます。",
+    q:"便利な対策は？",
+    choices:["ケーブルホルダーを使う","床に垂らす","毎回探す","本で押さえる"],
+    answer:0,
+    exp:"ケーブルホルダーを使えば、先端が机から落ちにくくなります。"
+  },
+  {
+    story:"旅行に充電ケーブルを持っていきます。",
+    q:"おすすめの収納は？",
+    choices:["小さなポーチにまとめる","スーツケースに裸で入れる","靴の中に絡ませる","服に巻きつける"],
+    answer:0,
+    exp:"ポーチにまとめると、紛失や絡まりを防げます。"
+  },
+  {
+    story:"ケーブルの先端がどれも似ています。",
+    q:"見分けやすくするには？",
+    choices:["端子名を書いたラベルを付ける","全部同じ袋に入れる","暗い場所に置く","長さを無視する"],
+    answer:0,
+    exp:"USB-C、Lightning、HDMIなど端子名をラベルにすると分かりやすいです。"
+  },
+  {
+    story:"ゲーム機のケーブルを片付けます。",
+    q:"次に使いやすい収納は？",
+    choices:["本体ごとにセットで保管","すべて混ぜる","説明書だけ残す","コードだけ別室に置く"],
+    answer:0,
+    exp:"ゲーム機ごとにセットにすると、次回すぐ使えます。"
+  },
+  {
+    story:"ケーブルを引き出しに入れたいです。",
+    q:"整理しやすい方法は？",
+    choices:["仕切りケースを使う","全部重ねる","引き出しを閉めない","無理に詰める"],
+    answer:0,
+    exp:"仕切りケースを使うと、種類ごとに分けやすくなります。"
+  },
+  {
+    story:"使うか分からない謎のケーブルがあります。",
+    q:"すぐ捨てる前にすることは？",
+    choices:["対応機器を確認する","何も見ずに捨てる","水につける","強く曲げる"],
+    answer:0,
+    exp:"対応機器があるか確認してから判断しましょう。"
+  },
+  {
+    story:"子どもやペットがケーブルを触りそうです。",
+    q:"安全な対策は？",
+    choices:["届きにくい場所に固定する","床に広げる","噛みやすい位置に置く","コンセント周りを放置する"],
+    answer:0,
+    exp:"触れにくい場所に固定すると、安全性が上がります。"
+  },
+  {
+    story:"ケーブル収納を長続きさせたいです。",
+    q:"一番大事なのは？",
+    choices:["戻す場所を決める","毎回違う場所に置く","収納箱を隠す","全部机に出す"],
+    answer:0,
+    exp:"戻す場所を決めると、散らかりにくくなります。"
+  }
+];
+
+let currentQuestion = 0;
+let score = 0;
+let answered = false;
+
+const storyEl = document.getElementById("story");
+const questionEl = document.getElementById("question");
+const choicesEl = document.getElementById("choices");
+const explanationEl = document.getElementById("explanation");
+const progressEl = document.getElementById("progress");
+const quizEl = document.getElementById("quiz");
+const resultEl = document.getElementById("result");
+const resultTitle = document.getElementById("resultTitle");
+const resultText = document.getElementById("resultText");
+const scoreBox = document.getElementById("scoreBox");
+
+function showQuestion(){
+  answered = false;
+  const q = questions[currentQuestion];
+
+  storyEl.textContent = q.story;
+  questionEl.textContent = q.q;
+  choicesEl.innerHTML = "";
+  explanationEl.textContent = "";
+
+  q.choices.forEach((choice,index)=>{
+    const btn = document.createElement("button");
+    btn.textContent = choice;
+    btn.onclick = () => selectAnswer(index, btn);
+    choicesEl.appendChild(btn);
+  });
+
+  progressEl.textContent = `${currentQuestion + 1} / ${questions.length}`;
+}
+
+function selectAnswer(index, button){
+  if(answered) return;
+  answered = true;
+
+  const q = questions[currentQuestion];
+  const buttons = document.querySelectorAll(".choices button");
+
+  buttons.forEach(btn => btn.disabled = true);
+
+  if(index === q.answer){
+    score++;
+    button.classList.add("correct");
+    explanationEl.textContent = "正解！ " + q.exp;
+  }else{
+    button.classList.add("wrong");
+    buttons[q.answer].classList.add("correct");
+    explanationEl.textContent = "不正解。 " + q.exp;
+  }
+
+  setTimeout(()=>{
+    currentQuestion++;
+    if(currentQuestion < questions.length){
+      showQuestion();
+    }else{
+      showResult();
+    }
+  },1200);
+}
+
+function showResult(){
+  quizEl.style.display = "none";
+  resultEl.style.display = "block";
+
+  const rate = Math.round((score / questions.length) * 100);
+
+  if(rate >= 85){
+    resultTitle.textContent = "収納マスター！";
+    resultText.textContent = "ケーブル整理のコツをかなり理解しています。机周りもテレビ裏もスッキリ保てるタイプです。";
+  }else if(rate >= 60){
+    resultTitle.textContent = "整理上手タイプ！";
+    resultText.textContent = "基本的なケーブル収納はバッチリです。ラベルや仕切りを使うとさらに快適になります。";
+  }else if(rate >= 35){
+    resultTitle.textContent = "片付け練習中タイプ！";
+    resultText.textContent = "まだ少し迷う場面があります。種類ごと・使用頻度ごとに分けることを意識しましょう。";
+  }else{
+    resultTitle.textContent = "絡まり注意タイプ！";
+    resultText.textContent = "ケーブルが散らかりやすいかも。まずは不要なケーブルを減らし、戻す場所を決めるところから始めましょう。";
+  }
+
+  scoreBox.textContent = `正解数：${score} / ${questions.length}　正解率：${rate}%`;
+}
+
+function restartQuiz(){
+  currentQuestion = 0;
+  score = 0;
+  quizEl.style.display = "block";
+  resultEl.style.display = "none";
+  showQuestion();
+}
+
+showQuestion();
+</script>
+
+</body>
+</html>
